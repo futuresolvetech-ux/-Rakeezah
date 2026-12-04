@@ -1,26 +1,407 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+html.dark {
+  /* Core Surfaces — Pure Architectural Obsidian (#09090B) */
+  --obsidian: #09090b;
+  --obsidian-elevated: #111114;
+  --alabaster: #fafafa;
+  --alabaster-subtle: #f4f4f5;
+
+  /* Secondary Surfaces & Text */
+  --slate-surface: #18181b;
+  --slate-surface-hover: #1f1f23;
+  --border-dark: rgba(255, 255, 255, 0.08);
+  --border-dark-strong: rgba(255, 255, 255, 0.14);
+  --border-light: rgba(9, 9, 11, 0.09);
+  --heading-light: #f8fafc;
+  --body-muted: #94a3b8;
+  --heading-dark: #09090b;
+  --body-dark: #52525b;
+
+  /* Focal Accent — Electric Emerald */
+  --emerald: #10b981;
+  --emerald-hover: #059669;
+  --emerald-soft: rgba(16, 185, 129, 0.12);
+  --emerald-border: rgba(16, 185, 129, 0.28);
+
+  --background: #09090b;
+  --foreground: #f8fafc;
+  color-scheme: dark;
+}
+
+html.light {
+  --background: #fafafa;
+  --foreground: #09090b;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-obsidian: var(--obsidian);
+  --color-obsidian-elevated: var(--obsidian-elevated);
+  --color-alabaster: var(--alabaster);
+  --color-surface: var(--slate-surface);
+  --color-accent: var(--emerald);
+  --color-accent-hover: var(--emerald-hover);
+  --color-muted: var(--body-muted);
+
+  --font-sans: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+  --font-arabic: var(--font-arabic), system-ui, sans-serif;
+  --font-latin: var(--font-latin), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: var(--background);
+  color: var(--foreground);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+  line-height: 1.7;
+}
+
+html[lang="en"] body {
+  font-family: var(--font-latin), var(--font-arabic), system-ui, sans-serif;
+  line-height: 1.65;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: rgba(16, 185, 129, 0.24);
+  color: inherit;
+}
+
+/* Architectural Dot Grid — Adaptive */
+.bg-arch-dots {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.11) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+html.light .bg-arch-dots {
+  background-image: radial-gradient(
+    rgba(9, 9, 11, 0.1) 1px,
+    transparent 1px
+  );
+}
+
+/* Architectural Fine Grid */
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Architectural Dot Grid — Light Surface */
+.bg-arch-dots-light {
+  background-image: radial-gradient(
+    rgba(9, 9, 11, 0.12) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+/* Subtle Monochrome Marquee Animation */
+@keyframes marquee-ltr {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #f4f4f5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+/* Drifting Architectural Grid & Interactive Cursor Spotlight */
+.bg-drifting-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.042) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.042) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+html.light .bg-drifting-grid {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.055) 1px, transparent 1px);
+}
+
+@keyframes gridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 40px 40px;
+  }
+}
+
+.animate-grid-drift {
+  animation: gridDrift 22s linear infinite;
+}
+
+@keyframes orbFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(32px, -44px, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-24px, 24px, 0) scale(0.95);
+  }
+}
+
+@keyframes orbFloatAlt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-40px, 38px, 0) scale(1.1);
+  }
+}
+
+.animate-orb-float {
+  animation: orbFloat 24s ease-in-out infinite;
+}
+
+.animate-orb-float-delayed {
+  animation: orbFloat 28s ease-in-out 4s infinite;
+}
+
+.animate-orb-float-alt {
+  animation: orbFloatAlt 26s ease-in-out infinite;
+}
+
+.cursor-spotlight {
+  mix-blend-mode: screen;
+  will-change: transform;
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.14) 0%,
+    rgba(255, 255, 255, 0.035) 42%,
+    transparent 70%
+  );
+}
+
+html.light .cursor-spotlight {
+  mix-blend-mode: normal;
+  background: radial-gradient(
+    circle,
+    rgba(16, 185, 129, 0.12) 0%,
+    rgba(16, 185, 129, 0.035) 42%,
+    transparent 70%
+  );
+}
+
+@media (hover: none) {
+  .cursor-spotlight {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-grid-drift,
+  .animate-orb-float,
+  .animate-orb-float-delayed,
+  .animate-orb-float-alt {
+    animation: none;
+  }
+}
+
+/* Architectural Glass Card — Adaptive Dark & Light */
+.arch-glass-card {
+  position: relative;
+  overflow: hidden;
+  background: rgba(17, 17, 20, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.72);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease,
+    background-color 0.25s ease;
+}
+
+html.light .arch-glass-card {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(9, 9, 11, 0.09);
+  box-shadow: 0 14px 36px -16px rgba(9, 9, 11, 0.1);
+}
+
+.arch-glass-card:hover {
+  border-color: rgba(16, 185, 129, 0.3);
+  box-shadow: 0 18px 46px -14px rgba(16, 185, 129, 0.16);
+}
+
+html.light .arch-glass-card:hover {
+  border-color: rgba(5, 150, 105, 0.34);
+  box-shadow: 0 20px 44px -16px rgba(5, 150, 105, 0.14);
+}
+
+/* Animated Emerald Glow CTA — Adaptive Dark & Light */
+.btn-emerald-glow {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: linear-gradient(
+      135deg,
+      rgba(16, 185, 129, 0.2) 0%,
+      rgba(5, 150, 105, 0.12) 100%
+    ),
+    #0c0f0e;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #f8fafc;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.14);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+html.light .btn-emerald-glow {
+  background: #09090b;
+  border: 1px solid rgba(9, 9, 11, 0.9);
+  color: #fafafa;
+  box-shadow: 0 8px 24px -8px rgba(9, 9, 11, 0.32);
+}
+
+.btn-emerald-glow:hover {
+  background: linear-gradient(
+      135deg,
+      rgba(16, 185, 129, 0.32) 0%,
+      rgba(5, 150, 105, 0.22) 100%
+    ),
+    #101815;
+  border-color: transparent;
+  transform: translateY(-2px);
+  box-shadow: 0 0 28px rgba(16, 185, 129, 0.34);
+  color: #ffffff;
+}
+
+html.light .btn-emerald-glow:hover {
+  background: #141418;
+  border-color: transparent;
+  box-shadow: 0 12px 30px -8px rgba(16, 185, 129, 0.38);
+  color: #ffffff;
+}
+
+.btn-emerald-glow:active {
+  transform: translateY(0px);
+}
+
+@keyframes svgBeam {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.svg-glow-rect {
+  stroke-dasharray: 28 72;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  transition: opacity 0.3s ease;
+}
+
+.btn-emerald-glow:hover .svg-glow-rect {
+  opacity: 1;
+  animation: svgBeam 2s linear infinite;
+}
+
+.arch-glass-card:hover .svg-glow-rect,
+.arch-glass-card[data-beam-always="true"] .svg-glow-rect {
+  opacity: 0.85;
+  animation: svgBeam 4.5s linear infinite;
+}
+
+@keyframes archFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-arch-float {
+  animation: archFloat 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-arch-float {
+    animation: none;
+  }
 }
