@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Send,
@@ -64,7 +65,15 @@ function formatTime(ts: number, lang: "ar" | "en") {
   }
 }
 
-export function TicketChatRoom({ ticketId }: TicketChatRoomProps) {
+export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProps) {
+  const pathname = usePathname();
+  const pathMatch = pathname?.match(/^\/tickets\/([^/]+)/);
+  const resolvedFromPath = pathMatch ? decodeURIComponent(pathMatch[1]) : "";
+  const ticketId =
+    resolvedFromPath && resolvedFromPath !== "_"
+      ? resolvedFromPath
+      : initialTicketId;
+
   const { lang } = useLanguage();
   const isAr = lang === "ar";
   const { user } = useAuth();
@@ -82,6 +91,7 @@ export function TicketChatRoom({ ticketId }: TicketChatRoomProps) {
   const backendMode = getRealtimeBackendMode();
 
   useEffect(() => {
+    if (!ticketId || ticketId === "_") return;
     const unsubTicket = subscribeTicket(ticketId, (data) => {
       setTicket(data);
     });

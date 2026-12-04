@@ -8,6 +8,10 @@ export const metadata: Metadata = {
     "تواصل مباشرة ولحظياً مع مهندس الحلول المختص وتابع مراحل مشروعك في ركيزة للحلول الرقمية.",
 };
 
+export function generateStaticParams() {
+  return [{ id: "_" }];
+}
+
 export default async function TicketDetailPage({
   params,
 }: {
