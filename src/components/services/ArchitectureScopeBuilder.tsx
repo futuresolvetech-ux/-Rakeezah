@@ -8,6 +8,7 @@ import {
   Sparkles,
   ArrowLeft,
   ArrowRight,
+  ArrowDown,
   Users,
   Clock,
   ShieldCheck,
@@ -96,6 +97,8 @@ const SCOPE_MODULES: ScopeModule[] = [
 
 const SCALE_TIERS: {
   id: ScaleTier;
+  shortAr: string;
+  shortEn: string;
   labelAr: string;
   labelEn: string;
   descAr: string;
@@ -107,6 +110,8 @@ const SCALE_TIERS: {
 }[] = [
   {
     id: "mvp",
+    shortAr: "MVP",
+    shortEn: "MVP",
     labelAr: "إطلاق سريع (MVP)",
     labelEn: "Rapid Launch (MVP)",
     descAr: "إثبات فكرة جاهز للسوق بأسرع وقت",
@@ -118,6 +123,8 @@ const SCALE_TIERS: {
   },
   {
     id: "growth",
+    shortAr: "نمو",
+    shortEn: "Growth",
     labelAr: "منظومة أعمال (Growth)",
     labelEn: "Scaling Platform (Growth)",
     descAr: "تكاملات كاملة وتوسع عالي للأحمال",
@@ -129,6 +136,8 @@ const SCALE_TIERS: {
   },
   {
     id: "enterprise",
+    shortAr: "مؤسسات",
+    shortEn: "Enterprise",
     labelAr: "مؤسسة كبرى (Enterprise)",
     labelEn: "Mission-Critical Enterprise",
     descAr: "توافر Multi-AZ وامتثال NCA و SLA 24/7",
@@ -207,42 +216,88 @@ export function ArchitectureScopeBuilder() {
   )}`;
 
   return (
-    <section className="relative border-t border-zinc-950/[0.08] dark:border-white/[0.07] py-20 sm:py-28">
+    <section className="relative border-t border-zinc-950/[0.08] dark:border-white/[0.07] py-14 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-12 max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#059669]/25 bg-[#10B981]/10 px-3.5 py-1 mb-4 dark:border-[#10B981]/30">
-            <Sparkles className="h-3.5 w-3.5 text-[#059669] dark:text-[#10B981]" strokeWidth={1.6} />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#047857] dark:text-[#10B981]">
+        <div className="mb-8 sm:mb-12 max-w-3xl">
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#059669]/25 bg-[#10B981]/10 px-3 py-1 mb-3.5 dark:border-[#10B981]/30">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#059669] dark:text-[#10B981]" strokeWidth={1.6} />
+            <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-[0.12em] text-[#047857] dark:text-[#10B981]">
               {isAr ? "أداة تخطيط معمارية تفاعلية" : "INTERACTIVE ARCHITECTURE CONFIGURATOR"}
             </span>
           </div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#09090B] dark:text-[#F8FAFC] sm:text-4xl">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#09090B] dark:text-[#F8FAFC] sm:text-4xl">
             {isAr
               ? "صمّم مخطط نظامك واحصل على تقدير هندسي فوري"
               : "Compose your system blueprint and estimate delivery live"}
           </h2>
-          <p className="mt-3 text-base text-zinc-600 dark:text-[#94A3B8]">
+          <p className="mt-2.5 sm:mt-3 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-[#94A3B8]">
             {isAr
-              ? "اختر المكونات التقنية ومستوى التوسع المطلوب لنولّد لك البنية الموصى بها، تشكيل الفريق، والمدة المتوقعة فوراً."
+              ? "اختر المكونات ومستوى التوسع المطلوب لنولّد لك البنية الموصى بها، تشكيل الفريق، والمدة المتوقعة فوراً."
               : "Toggle the exact modules and enterprise scale you need to generate a recommended stack, squad composition, and realistic delivery window."}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start">
+        {/* Mobile Sticky Live Estimate Pill Bar (instant feedback while toggling modules!) */}
+        <div className="sticky top-[70px] z-30 mb-4 lg:hidden">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#10B981]/35 bg-[#09090B]/95 px-3.5 py-2.5 text-[#F8FAFC] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)] backdrop-blur-xl">
+            <div className="flex items-center gap-3 min-w-0">
+              <div>
+                <div className="text-[10px] text-[#94A3B8]">
+                  {isAr ? "المدة المقدرة" : "Timeline"}
+                </div>
+                <div className="font-mono text-xs font-bold text-[#10B981]" dir="ltr">
+                  {result.minWeeks}–{result.maxWeeks}w
+                </div>
+              </div>
+              <div className="h-6 w-px bg-white/10" />
+              <div>
+                <div className="text-[10px] text-[#94A3B8]">SLA</div>
+                <div className="font-mono text-xs font-bold text-[#F8FAFC]" dir="ltr">
+                  {result.activeTier.sla}
+                </div>
+              </div>
+              <div className="h-6 w-px bg-white/10" />
+              <div>
+                <div className="text-[10px] text-[#94A3B8]">
+                  {isAr ? "الوحدات" : "Modules"}
+                </div>
+                <div className="font-mono text-xs font-bold text-[#F8FAFC]" dir="ltr">
+                  {selectedModules.length}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById("blueprint-output")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#10B981] px-3 py-1.5 text-[11px] font-bold text-[#052E16] cursor-pointer"
+            >
+              <span>{isAr ? "المخطط" : "Blueprint"}</span>
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.2} />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:gap-7 lg:grid-cols-12 lg:items-start">
           {/* Left/Start: Interactive Module & Scale Configurator (7 cols) */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6">
             {/* Step 1: Scale Tier Selector */}
-            <div className="arch-glass-card rounded-2xl p-5 sm:p-6">
-              <div className="mb-4 flex items-center justify-between">
+            <div className="arch-glass-card rounded-2xl p-4 sm:p-6">
+              <div className="mb-3.5 sm:mb-4 flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-[#09090B] dark:text-[#F8FAFC]">
                   {isAr ? "1. حجم ومستوى المنظومة" : "1. Target Scale & Compliance Tier"}
                 </span>
-                <span className="font-mono text-[11px] text-zinc-500 dark:text-[#64748B]" dir="ltr">
+                <span className="font-mono text-[10.5px] sm:text-[11px] text-zinc-500 dark:text-[#64748B]" dir="ltr">
                   TIER SELECT
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {/* Compact 3-Column Segmented Cards on Mobile + Full Cards on Desktop */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {SCALE_TIERS.map((item) => {
                   const active = tier === item.id;
                   return (
@@ -251,47 +306,67 @@ export function ArchitectureScopeBuilder() {
                       type="button"
                       onClick={() => setTier(item.id)}
                       className={cn(
-                        "rounded-xl border p-4 text-start transition-all duration-200 cursor-pointer",
+                        "rounded-xl border p-3 sm:p-4 text-center sm:text-start transition-all duration-200 cursor-pointer",
                         active
-                          ? "border-[#10B981] bg-[#10B981]/12 text-[#09090B] dark:text-[#F8FAFC]"
+                          ? "border-[#10B981] bg-[#10B981]/14 text-[#09090B] dark:text-[#F8FAFC]"
                           : "border-zinc-950/[0.08] bg-zinc-50/80 text-zinc-700 hover:border-zinc-950/20 dark:border-white/[0.08] dark:bg-[#0B0B0E]/80 dark:text-[#CBD5E1] dark:hover:border-white/[0.2]"
                       )}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold">
+                      <div className="flex items-center justify-center sm:justify-between gap-1.5">
+                        <span className="text-xs font-bold sm:hidden">
+                          {isAr ? item.shortAr : item.shortEn}
+                        </span>
+                        <span className="hidden sm:inline text-xs font-bold">
                           {isAr ? item.labelAr : item.labelEn}
                         </span>
                         <span
                           className={cn(
-                            "h-2 w-2 rounded-full",
+                            "hidden sm:inline-block h-2 w-2 rounded-full",
                             active ? "bg-[#10B981]" : "bg-zinc-300 dark:bg-zinc-700"
                           )}
                         />
                       </div>
-                      <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500 dark:text-[#94A3B8]">
+                      <div
+                        className={cn(
+                          "mt-1 font-mono text-[10.5px] font-semibold sm:hidden",
+                          active ? "text-[#059669] dark:text-[#10B981]" : "text-zinc-500 dark:text-[#64748B]"
+                        )}
+                        dir="ltr"
+                      >
+                        {item.sla}
+                      </div>
+                      <p className="hidden sm:block mt-1.5 text-[11px] leading-relaxed text-zinc-500 dark:text-[#94A3B8]">
                         {isAr ? item.descAr : item.descEn}
                       </p>
                     </button>
                   );
                 })}
               </div>
+
+              {/* Active Tier Summary Line on Mobile */}
+              <p className="mt-3 rounded-lg border border-zinc-950/[0.07] bg-zinc-50/80 px-3 py-2 text-xs text-zinc-600 dark:border-white/[0.07] dark:bg-[#0B0B0E]/80 dark:text-[#94A3B8] sm:hidden">
+                <span className="font-bold text-[#059669] dark:text-[#10B981]">
+                  {isAr ? result.activeTier.labelAr : result.activeTier.labelEn}:{" "}
+                </span>
+                {isAr ? result.activeTier.descAr : result.activeTier.descEn}
+              </p>
             </div>
 
             {/* Step 2: Interactive Engineering Modules Grid */}
-            <div className="arch-glass-card rounded-2xl p-5 sm:p-6">
-              <div className="mb-4 flex items-center justify-between">
+            <div className="arch-glass-card rounded-2xl p-4 sm:p-6">
+              <div className="mb-3.5 sm:mb-4 flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-[#09090B] dark:text-[#F8FAFC]">
                   {isAr ? "2. المكونات والوحدات المطلوبة" : "2. Engineering Modules & Integrations"}
                 </span>
                 <span
-                  className="rounded-md bg-[#10B981]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#059669] dark:text-[#10B981]"
+                  className="shrink-0 rounded-md bg-[#10B981]/15 px-2 py-0.5 font-mono text-[10.5px] sm:text-[11px] font-semibold text-[#059669] dark:text-[#10B981]"
                   dir="ltr"
                 >
                   {selectedModules.length} SELECTED
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:gap-3 sm:grid-cols-2">
                 {SCOPE_MODULES.map((mod) => {
                   const selected = selectedModules.includes(mod.id);
                   return (
@@ -300,14 +375,14 @@ export function ArchitectureScopeBuilder() {
                       type="button"
                       onClick={() => toggleModule(mod.id)}
                       className={cn(
-                        "group flex items-start justify-between gap-3 rounded-xl border p-4 text-start transition-all duration-200 cursor-pointer",
+                        "group flex items-start justify-between gap-3 rounded-xl border p-3.5 sm:p-4 text-start transition-all duration-200 cursor-pointer",
                         selected
                           ? "border-[#10B981]/60 bg-[#10B981]/[0.09] text-[#09090B] dark:text-[#F8FAFC]"
                           : "border-zinc-950/[0.08] bg-zinc-50/75 text-zinc-700 hover:border-zinc-950/20 dark:border-white/[0.07] dark:bg-[#0B0B0E]/75 dark:text-[#CBD5E1] dark:hover:border-white/[0.18]"
                       )}
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-bold leading-snug">
+                        <div className="text-[13px] sm:text-xs font-bold leading-snug">
                           {isAr ? mod.labelAr : mod.labelEn}
                         </div>
                         <div className="mt-1 text-[11px] text-zinc-500 dark:text-[#94A3B8]">
@@ -333,10 +408,10 @@ export function ArchitectureScopeBuilder() {
           </div>
 
           {/* Right/End: Live Architectural Blueprint Output Panel (5 cols, always high-contrast obsidian console) */}
-          <div className="lg:col-span-5 lg:sticky lg:top-28">
+          <div id="blueprint-output" className="scroll-mt-24 lg:col-span-5 lg:sticky lg:top-28">
             <div
               data-beam-always="true"
-              className="relative overflow-hidden rounded-3xl border border-white/[0.12] bg-[#09090B] p-6 text-[#F8FAFC] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.65)] sm:p-7"
+              className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/[0.12] bg-[#09090B] p-5 text-[#F8FAFC] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.65)] sm:p-7"
             >
               <BorderBeamSvg rx={23} />
               <div
@@ -344,12 +419,12 @@ export function ArchitectureScopeBuilder() {
                 className="pointer-events-none absolute inset-0 bg-arch-dots opacity-35"
               />
 
-              <div className="relative z-10 space-y-6">
+              <div className="relative z-10 space-y-5 sm:space-y-6">
                 {/* Console Header */}
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5 sm:pb-4">
                   <div className="flex items-center gap-2">
                     <Terminal className="h-4 w-4 text-[#10B981]" strokeWidth={1.6} />
-                    <span className="font-mono text-xs font-semibold tracking-wider text-[#F8FAFC]" dir="ltr">
+                    <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-wider text-[#F8FAFC]" dir="ltr">
                       RAKEEZAH // BLUEPRINT
                     </span>
                   </div>
@@ -361,7 +436,7 @@ export function ArchitectureScopeBuilder() {
 
                 {/* Estimated Delivery & SLA KPI Pair */}
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-white/[0.08] bg-[#121216] p-4">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#121216] p-3.5 sm:p-4">
                     <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
                       <Clock className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={1.5} />
                       <span>{isAr ? "المدة التقديرية" : "Est. Timeline"}</span>
@@ -370,14 +445,14 @@ export function ArchitectureScopeBuilder() {
                       key={`${result.minWeeks}-${result.maxWeeks}`}
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-2 font-mono text-xl font-bold text-[#10B981]"
+                      className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-xl font-bold text-[#10B981]"
                       dir="ltr"
                     >
                       {result.minWeeks} – {result.maxWeeks}w
                     </motion.div>
                   </div>
 
-                  <div className="rounded-xl border border-white/[0.08] bg-[#121216] p-4">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#121216] p-3.5 sm:p-4">
                     <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8]">
                       <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={1.5} />
                       <span>{isAr ? "هدف الجاهزية SLA" : "Target SLA"}</span>
@@ -386,7 +461,7 @@ export function ArchitectureScopeBuilder() {
                       key={result.activeTier.sla}
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-2 font-mono text-xl font-bold text-[#F8FAFC]"
+                      className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-xl font-bold text-[#F8FAFC]"
                       dir="ltr"
                     >
                       {result.activeTier.sla}
@@ -395,12 +470,12 @@ export function ArchitectureScopeBuilder() {
                 </div>
 
                 {/* Recommended Squad */}
-                <div className="rounded-xl border border-white/[0.08] bg-[#121216] p-4">
+                <div className="rounded-xl border border-white/[0.08] bg-[#121216] p-3.5 sm:p-4">
                   <div className="flex items-center gap-2 text-xs font-medium text-[#94A3B8]">
                     <Users className="h-4 w-4 text-[#10B981]" strokeWidth={1.5} />
                     <span>{isAr ? "تشكيل الفريق المقترح" : "Recommended Squad"}</span>
                   </div>
-                  <div className="mt-2 text-sm font-semibold text-[#F8FAFC]">
+                  <div className="mt-1.5 sm:mt-2 text-sm font-semibold text-[#F8FAFC]">
                     {isAr ? result.activeTier.squadAr : result.activeTier.squadEn}
                   </div>
                 </div>
@@ -411,7 +486,7 @@ export function ArchitectureScopeBuilder() {
                     <Cpu className="h-4 w-4 text-[#10B981]" strokeWidth={1.5} />
                     <span>{isAr ? "البنية التقنية الموصى بها" : "Recommended Architecture Stack"}</span>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5" dir="ltr">
+                  <div className="mt-2.5 sm:mt-3 flex flex-wrap gap-1.5" dir="ltr">
                     {result.stack.map((tech) => (
                       <span
                         key={tech}
@@ -424,10 +499,10 @@ export function ArchitectureScopeBuilder() {
                 </div>
 
                 {/* One-Click Handoff CTA to Contact Page */}
-                <div className="border-t border-white/[0.08] pt-5">
+                <div className="border-t border-white/[0.08] pt-4 sm:pt-5">
                   <Link
                     href={contactHref}
-                    className="btn-emerald-glow w-full py-4 text-sm font-bold"
+                    className="btn-emerald-glow w-full py-3.5 sm:py-4 text-sm font-bold"
                   >
                     <span>
                       {isAr
@@ -437,7 +512,7 @@ export function ArchitectureScopeBuilder() {
                     <ArrowIcon className="h-4 w-4 text-[#10B981]" strokeWidth={1.75} />
                     <BorderBeamSvg rx={11} />
                   </Link>
-                  <p className="mt-3 text-center font-mono text-[10.5px] text-[#64748B]">
+                  <p className="mt-2.5 text-center font-mono text-[10.5px] text-[#64748B]">
                     {isAr
                       ? "سيتم تعبئة تفاصيل المخطط تلقائياً في نموذج التواصل"
                       : "Your selected modules will auto-fill the technical brief form"}

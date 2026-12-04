@@ -407,3 +407,12 @@ html.light .arch-glass-card:hover {
     animation: none;
   }
 }
+
+/* Hide scrollbars cleanly for mobile horizontal snap carousels */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
