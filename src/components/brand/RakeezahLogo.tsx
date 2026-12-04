@@ -23,11 +23,11 @@ export function RakeezahLogo({
   const isLight = tone === "light";
 
   return (
-    <div className={cn("inline-flex items-center gap-3 select-none", className)}>
+    <div className={cn("inline-flex items-center gap-2 sm:gap-3 select-none", className)}>
       {/* Iconic Bold Geometric Brand Mark */}
       <div
         className={cn(
-          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
+          "relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
           isLight
             ? "bg-[#09090B] shadow-[0_4px_14px_-4px_rgba(9,9,11,0.35)]"
             : "bg-[#141418] border border-white/[0.12] shadow-[0_4px_18px_-4px_rgba(0,0,0,0.65)]"
@@ -68,7 +68,7 @@ export function RakeezahLogo({
             <>
               <span
                 className={cn(
-                  "text-[19px] font-bold leading-snug tracking-normal",
+                  "text-[17px] sm:text-[19px] font-bold leading-snug tracking-normal",
                   isLight ? "text-[#09090B]" : "text-[#F8FAFC]"
                 )}
               >
@@ -76,7 +76,7 @@ export function RakeezahLogo({
               </span>
               <span
                 className={cn(
-                  "-mt-0.5 text-[11px] font-medium leading-tight tracking-normal",
+                  "-mt-0.5 text-[10px] sm:text-[11px] font-medium leading-tight tracking-normal whitespace-nowrap",
                   isLight ? "text-[#059669]" : "text-[#10B981]"
                 )}
               >
@@ -87,7 +87,7 @@ export function RakeezahLogo({
             <>
               <span
                 className={cn(
-                  "font-latin text-[15px] font-extrabold leading-none tracking-[0.14em]",
+                  "font-latin text-[13px] sm:text-[15px] font-extrabold leading-none tracking-[0.1em] sm:tracking-[0.14em]",
                   isLight ? "text-[#09090B]" : "text-[#F8FAFC]"
                 )}
               >
@@ -95,7 +95,7 @@ export function RakeezahLogo({
               </span>
               <span
                 className={cn(
-                  "mt-1.5 font-mono text-[9.5px] font-semibold uppercase leading-none tracking-[0.22em]",
+                  "mt-1 sm:mt-1.5 font-mono text-[8px] sm:text-[9.5px] font-semibold uppercase leading-none tracking-[0.12em] sm:tracking-[0.22em] whitespace-nowrap",
                   isLight ? "text-[#059669]" : "text-[#10B981]"
                 )}
               >

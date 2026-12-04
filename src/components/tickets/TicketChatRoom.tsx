@@ -211,7 +211,7 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
   const serviceName = SERVICE_LABELS[ticket.service]?.[lang] ?? ticket.service;
 
   return (
-    <div className="bg-transparent pt-28 pb-20 sm:pt-32">
+    <div className="bg-transparent pt-24 pb-16 sm:pt-32 sm:pb-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Top Breadcrumb & Ticket Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -319,7 +319,7 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           {/* 1-to-1 Realtime Chat Thread */}
           <div className="lg:col-span-8">
-            <div className="arch-glass-card relative flex h-[620px] flex-col overflow-hidden rounded-3xl">
+            <div className="arch-glass-card relative flex h-[72dvh] min-h-[420px] max-h-[620px] sm:h-[620px] flex-col overflow-hidden rounded-3xl">
               <BorderBeamSvg rx={23} />
 
               {/* Chat Header */}
@@ -502,7 +502,7 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
                         ? "اكتب رسالتك أو أرفق لقطة شاشة للمهندس..."
                         : "Write a message or attach a screenshot..."
                     }
-                    className="h-11 flex-1 rounded-xl border border-zinc-950/12 bg-zinc-50 px-4 text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#121216] dark:text-[#F8FAFC] dark:placeholder:text-[#64748B]"
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-950/12 bg-zinc-50 px-3.5 sm:px-4 text-base sm:text-sm text-[#09090B] placeholder:text-zinc-400 focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#121216] dark:text-[#F8FAFC] dark:placeholder:text-[#64748B]"
                   />
 
                   <Button
@@ -510,7 +510,7 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
                     variant="primary"
                     size="md"
                     disabled={(!draft.trim() && !attachment) || sending}
-                    className="h-11 px-5 shrink-0"
+                    className="h-11 px-3.5 sm:px-5 shrink-0"
                   >
                     <Send className="h-4 w-4" strokeWidth={1.75} />
                     <span className="hidden sm:inline">

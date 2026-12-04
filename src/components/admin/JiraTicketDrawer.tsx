@@ -93,6 +93,7 @@ export function JiraTicketDrawer({
 
   const [notesDraft, setNotesDraft] = useState("");
   const [notesSaved, setNotesSaved] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"chat" | "details">("chat");
 
   const fileRef = useRef<HTMLInputElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -184,7 +185,7 @@ export function JiraTicketDrawer({
             animate={{ x: 0 }}
             exit={{ x: slideOffset }}
             transition={{ type: "spring", stiffness: 360, damping: 36 }}
-            className="relative z-10 flex h-full w-full max-w-5xl flex-col border-s border-zinc-950/10 bg-[#FAFAFA] dark:border-white/[0.1] dark:bg-[#0B0B0E] shadow-2xl"
+            className="relative z-10 flex h-[100dvh] w-full max-w-5xl flex-col border-s border-zinc-950/10 bg-[#FAFAFA] dark:border-white/[0.1] dark:bg-[#0B0B0E] shadow-2xl"
           >
             {/* Top Jira Issue Header Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-950/[0.08] bg-white px-5 py-4 dark:border-white/[0.08] dark:bg-[#09090B] sm:px-6">
@@ -227,10 +228,43 @@ export function JiraTicketDrawer({
               </div>
             </div>
 
+            {/* Mobile Tab Switcher (Chat vs Details) */}
+            <div className="grid grid-cols-2 border-b border-zinc-950/[0.08] bg-zinc-50 p-1.5 dark:border-white/[0.08] dark:bg-[#0E0E12] lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileTab("chat")}
+                className={cn(
+                  "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                  mobileTab === "chat"
+                    ? "bg-[#10B981] text-[#052E16]"
+                    : "text-zinc-600 dark:text-[#94A3B8]"
+                )}
+              >
+                {isAr ? "المحادثة المباشرة" : "Live Chat"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileTab("details")}
+                className={cn(
+                  "rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer",
+                  mobileTab === "details"
+                    ? "bg-[#10B981] text-[#052E16]"
+                    : "text-zinc-600 dark:text-[#94A3B8]"
+                )}
+              >
+                {isAr ? "تفاصيل التذكرة" : "Ticket Details"}
+              </button>
+            </div>
+
             {/* Split Body: Left/Start = Chat Thread (7 cols), Right/End = Jira Fields & Internal Notes (5 cols) */}
-            <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
+            <div className="grid flex-1 min-h-0 grid-cols-1 overflow-hidden lg:grid-cols-12">
               {/* Dedicated 1-to-1 Chat Thread */}
-              <div className="flex flex-col overflow-hidden border-b border-zinc-950/[0.08] lg:col-span-7 lg:border-b-0 lg:border-e dark:border-white/[0.08]">
+              <div
+                className={cn(
+                  "min-h-0 flex-col overflow-hidden border-b border-zinc-950/[0.08] lg:col-span-7 lg:flex lg:border-b-0 lg:border-e dark:border-white/[0.08]",
+                  mobileTab === "chat" ? "flex" : "hidden"
+                )}
+              >
                 <div className="flex items-center justify-between border-b border-zinc-950/[0.07] bg-zinc-50/70 px-5 py-3 text-xs font-semibold text-zinc-600 dark:border-white/[0.07] dark:bg-[#0E0E12] dark:text-[#94A3B8]">
                   <span>
                     {isAr
@@ -382,24 +416,29 @@ export function JiraTicketDrawer({
                       placeholder={
                         isAr ? "اكتب رد الإدارة للعميل..." : "Reply directly to requester..."
                       }
-                      className="h-10 flex-1 rounded-xl border border-zinc-950/12 bg-zinc-50 px-3.5 text-sm text-[#09090B] focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#121216] dark:text-[#F8FAFC]"
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-zinc-950/12 bg-zinc-50 px-3.5 text-base sm:text-sm text-[#09090B] focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#121216] dark:text-[#F8FAFC]"
                     />
                     <Button
                       type="submit"
                       variant="primary"
                       size="sm"
                       disabled={(!replyText.trim() && !attachment) || sending}
-                      className="h-10 px-4"
+                      className="h-10 px-3.5 sm:px-4 shrink-0"
                     >
                       <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>{isAr ? "إرسال" : "Send"}</span>
+                      <span className="hidden sm:inline">{isAr ? "إرسال" : "Send"}</span>
                     </Button>
                   </form>
                 </div>
               </div>
 
               {/* Right/End Jira Inspector Pane: Status, Priority, Requester Details & Internal Notes */}
-              <div className="overflow-y-auto bg-white/70 p-5 dark:bg-[#0D0D11] lg:col-span-5 space-y-5">
+              <div
+                className={cn(
+                  "min-h-0 overflow-y-auto bg-white/70 p-5 dark:bg-[#0D0D11] lg:col-span-5 lg:block space-y-5",
+                  mobileTab === "details" ? "block" : "hidden"
+                )}
+              >
                 {/* Status Dropdown */}
                 <div className="space-y-1.5">
                   <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#64748B]">

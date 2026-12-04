@@ -67,9 +67,9 @@ export function ServicesClient() {
               transition={{ duration: 0.5 }}
               className="lg:col-span-8"
             >
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-[#059669]/25 bg-[#10B981]/10 px-4 py-1.5 mb-7 dark:border-[#10B981]/30">
-                <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981] animate-pulse" />
-                <span className="font-mono text-xs font-semibold tracking-wider text-[#047857] dark:text-[#10B981]">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#059669]/25 bg-[#10B981]/10 px-3.5 sm:px-4 py-1.5 mb-7 dark:border-[#10B981]/30">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981] animate-pulse" />
+                <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-wider text-[#047857] dark:text-[#10B981]">
                   {isAr ? "هندسة البرمجيات والأنظمة المؤسسية · SERVICES" : "ENTERPRISE ENGINEERING PRACTICES"}
                 </span>
               </div>

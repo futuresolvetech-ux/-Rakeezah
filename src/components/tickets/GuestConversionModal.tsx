@@ -129,7 +129,7 @@ export function GuestConversionModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
-            className="arch-glass-card relative z-10 w-full max-w-lg rounded-3xl p-6 sm:p-7"
+            className="arch-glass-card relative z-10 w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl p-5 sm:p-7"
           >
             <BorderBeamSvg rx={23} />
 

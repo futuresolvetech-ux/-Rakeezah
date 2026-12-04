@@ -71,7 +71,7 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
             animate={{ x: 0 }}
             exit={{ x: slideOffset }}
             transition={{ type: "spring", stiffness: 360, damping: 36 }}
-            className="relative z-10 flex h-full w-full max-w-2xl flex-col border-s border-zinc-950/10 bg-[#FAFAFA]/98 dark:border-white/[0.1] dark:bg-[#0B0B0E]/95 backdrop-blur-xl shadow-2xl"
+            className="relative z-10 flex h-[100dvh] w-full max-w-2xl flex-col border-s border-zinc-950/10 bg-[#FAFAFA]/98 dark:border-white/[0.1] dark:bg-[#0B0B0E]/95 backdrop-blur-xl shadow-2xl"
           >
             {/* Sticky Top Bar */}
             <div className="flex items-center justify-between gap-4 border-b border-zinc-950/[0.08] bg-white/95 dark:border-white/[0.08] dark:bg-[#09090B]/95 px-5 py-4 backdrop-blur-md sm:px-7">

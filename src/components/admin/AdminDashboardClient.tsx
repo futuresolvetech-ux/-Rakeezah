@@ -365,7 +365,7 @@ export function AdminDashboardClient() {
                     handleDropOnColumn(colStatus);
                   }}
                   className={cn(
-                    "flex min-h-[540px] flex-col rounded-2xl border p-3.5 transition-all duration-200",
+                    "flex min-h-[180px] md:min-h-[540px] flex-col rounded-2xl border p-3.5 transition-all duration-200",
                     isDropTarget
                       ? "border-[#10B981] bg-[#10B981]/[0.07] ring-2 ring-[#10B981]/25"
                       : "border-zinc-950/[0.08] bg-zinc-100/65 dark:border-white/[0.07] dark:bg-[#0D0D11]/80"

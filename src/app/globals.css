@@ -303,58 +303,60 @@ html.light .arch-glass-card:hover {
   box-shadow: 0 20px 44px -16px rgba(5, 150, 105, 0.14);
 }
 
-/* Animated Emerald Glow CTA — Adaptive Dark & Light */
-.btn-emerald-glow {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  overflow: hidden;
-  border-radius: 0.75rem;
-  background: linear-gradient(
-      135deg,
-      rgba(16, 185, 129, 0.2) 0%,
-      rgba(5, 150, 105, 0.12) 100%
-    ),
-    #0c0f0e;
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #f8fafc;
-  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.14);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-}
+@layer components {
+  /* Animated Emerald Glow CTA — Adaptive Dark & Light */
+  .btn-emerald-glow {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: linear-gradient(
+        135deg,
+        rgba(16, 185, 129, 0.2) 0%,
+        rgba(5, 150, 105, 0.12) 100%
+      ),
+      #0c0f0e;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #f8fafc;
+    box-shadow: 0 4px 18px rgba(16, 185, 129, 0.14);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+  }
 
-html.light .btn-emerald-glow {
-  background: #09090b;
-  border: 1px solid rgba(9, 9, 11, 0.9);
-  color: #fafafa;
-  box-shadow: 0 8px 24px -8px rgba(9, 9, 11, 0.32);
-}
+  html.light .btn-emerald-glow {
+    background: #09090b;
+    border: 1px solid rgba(9, 9, 11, 0.9);
+    color: #fafafa;
+    box-shadow: 0 8px 24px -8px rgba(9, 9, 11, 0.32);
+  }
 
-.btn-emerald-glow:hover {
-  background: linear-gradient(
-      135deg,
-      rgba(16, 185, 129, 0.32) 0%,
-      rgba(5, 150, 105, 0.22) 100%
-    ),
-    #101815;
-  border-color: transparent;
-  transform: translateY(-2px);
-  box-shadow: 0 0 28px rgba(16, 185, 129, 0.34);
-  color: #ffffff;
-}
+  .btn-emerald-glow:hover {
+    background: linear-gradient(
+        135deg,
+        rgba(16, 185, 129, 0.32) 0%,
+        rgba(5, 150, 105, 0.22) 100%
+      ),
+      #101815;
+    border-color: transparent;
+    transform: translateY(-2px);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.34);
+    color: #ffffff;
+  }
 
-html.light .btn-emerald-glow:hover {
-  background: #141418;
-  border-color: transparent;
-  box-shadow: 0 12px 30px -8px rgba(16, 185, 129, 0.38);
-  color: #ffffff;
-}
+  html.light .btn-emerald-glow:hover {
+    background: #141418;
+    border-color: transparent;
+    box-shadow: 0 12px 30px -8px rgba(16, 185, 129, 0.38);
+    color: #ffffff;
+  }
 
-.btn-emerald-glow:active {
-  transform: translateY(0px);
+  .btn-emerald-glow:active {
+    transform: translateY(0px);
+  }
 }
 
 @keyframes svgBeam {

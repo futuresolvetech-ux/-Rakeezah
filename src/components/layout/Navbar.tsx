@@ -70,8 +70,8 @@ export function Navbar() {
         className={cn(
           "fixed top-0 inset-x-0 z-50 w-full transition-all duration-500",
           scrolled
-            ? "h-20 bg-white/85 dark:bg-[#09090B]/82 backdrop-blur-xl border-b border-zinc-950/[0.08] dark:border-white/[0.06] shadow-[0_8px_30px_-14px_rgba(9,9,11,0.12)] dark:shadow-[0_12px_40px_-10px_rgba(0,0,0,0.8)]"
-            : "h-24 bg-transparent border-b border-transparent"
+            ? "h-16 sm:h-20 bg-white/85 dark:bg-[#09090B]/82 backdrop-blur-xl border-b border-zinc-950/[0.08] dark:border-white/[0.06] shadow-[0_8px_30px_-14px_rgba(9,9,11,0.12)] dark:shadow-[0_12px_40px_-10px_rgba(0,0,0,0.8)]"
+            : "h-20 sm:h-24 bg-transparent border-b border-transparent"
         )}
       >
         <nav
@@ -114,7 +114,7 @@ export function Navbar() {
           </div>
 
           {/* Right/End Controls: Theme Toggle + AR/EN Switcher + Glow CTA */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             {/* Light / Dark Mode Toggle */}
             <button
               type="button"
@@ -134,13 +134,13 @@ export function Navbar() {
             <div
               role="group"
               aria-label="Language switcher"
-              className="inline-flex items-center rounded-xl border border-zinc-950/10 bg-white/85 p-0.5 font-mono text-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-[#111114]/80"
+              className="inline-flex items-center rounded-xl border border-zinc-950/10 bg-white/85 p-0.5 font-mono text-[11px] sm:text-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-[#111114]/80"
             >
               <button
                 type="button"
                 onClick={() => setLang("ar")}
                 className={cn(
-                  "px-2.5 py-1.5 rounded-lg transition-all cursor-pointer",
+                  "px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg transition-all cursor-pointer",
                   lang === "ar"
                     ? "bg-[#10B981]/15 text-[#047857] dark:text-[#10B981] font-semibold"
                     : "text-zinc-500 hover:text-zinc-950 dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
@@ -152,7 +152,7 @@ export function Navbar() {
                 type="button"
                 onClick={() => setLang("en")}
                 className={cn(
-                  "px-2.5 py-1.5 rounded-lg transition-all cursor-pointer",
+                  "px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg transition-all cursor-pointer",
                   lang === "en"
                     ? "bg-[#10B981]/15 text-[#047857] dark:text-[#10B981] font-semibold"
                     : "text-zinc-500 hover:text-zinc-950 dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
@@ -197,14 +197,16 @@ export function Navbar() {
               </Link>
             )}
 
-            {/* Animated Perimeter Glow CTA Button */}
-            <Link
-              href="/contact"
-              className="hidden lg:inline-flex btn-emerald-glow px-5 py-2.5 text-sm font-bold"
-            >
-              <span>{t.nav.cta}</span>
-              <BorderBeamSvg rx={11} />
-            </Link>
+            {/* Animated Perimeter Glow CTA Button (Desktop only) */}
+            <div className="hidden lg:block">
+              <Link
+                href="/contact"
+                className="btn-emerald-glow px-5 py-2.5 text-sm font-bold"
+              >
+                <span>{t.nav.cta}</span>
+                <BorderBeamSvg rx={11} />
+              </Link>
+            </div>
 
             {/* Mobile Hamburger Toggle */}
             <button
@@ -227,7 +229,7 @@ export function Navbar() {
       {/* Full-Screen Slide-In Mobile Drawer */}
       <div
         className={cn(
-          "fixed inset-0 z-50 bg-[#FAFAFA]/96 dark:bg-[#09090B]/95 backdrop-blur-xl md:hidden transition-transform duration-300 ease-out",
+          "fixed inset-0 z-50 h-[100dvh] bg-[#FAFAFA]/96 dark:bg-[#09090B]/95 backdrop-blur-xl md:hidden transition-transform duration-300 ease-out",
           mobileOpen
             ? "translate-x-0 pointer-events-auto"
             : dir === "rtl"
@@ -237,7 +239,7 @@ export function Navbar() {
         aria-hidden={!mobileOpen}
       >
         <div className="flex h-full flex-col overflow-y-auto p-6">
-          <div className="flex items-center justify-between mb-12">
+          <div className="flex items-center justify-between mb-10">
             <Link href="/" onClick={handleHomeLinkClick}>
               <RakeezahLogo lang={lang} variant="full" tone={theme} />
             </Link>
@@ -251,7 +253,7 @@ export function Navbar() {
             </button>
           </div>
 
-          <nav className="flex flex-col gap-6 text-xl">
+          <nav className="flex flex-col gap-5 text-xl">
             {navLinks.map((link) => {
               const isActive = link.exact
                 ? pathname === "/"
@@ -275,7 +277,48 @@ export function Navbar() {
             })}
           </nav>
 
-          <div className="mt-auto pt-12">
+          {/* Mobile Account / Auth Controls */}
+          <div className="mt-8 border-t border-zinc-950/[0.08] dark:border-white/[0.08] pt-6 space-y-3">
+            {user ? (
+              <>
+                <Link
+                  href={isAdmin ? "/admin" : "/tickets"}
+                  onClick={closeMobile}
+                  className="flex items-center justify-between rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-3 text-sm font-semibold text-[#047857] dark:text-[#10B981]"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <User className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{user.name}</span>
+                  </span>
+                  <span className="font-mono text-[11px] shrink-0">
+                    {isAdmin ? "ADMIN" : lang === "ar" ? "حسابي" : "ACCOUNT"}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMobile();
+                    void signOut();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-950/10 bg-white px-4 py-3 text-sm font-medium text-red-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-red-400 cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.6} />
+                  <span>{lang === "ar" ? "تسجيل الخروج" : "Sign Out"}</span>
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/auth"
+                onClick={closeMobile}
+                className="flex items-center justify-center gap-2 rounded-xl border border-zinc-950/10 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#F8FAFC]"
+              >
+                <LogIn className="h-4 w-4 text-[#10B981]" strokeWidth={1.7} />
+                <span>{lang === "ar" ? "تسجيل الدخول / حساب جديد" : "Sign In / Create Account"}</span>
+              </Link>
+            )}
+          </div>
+
+          <div className="mt-auto pt-8">
             <Link
               href="/contact"
               onClick={closeMobile}

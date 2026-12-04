@@ -44,7 +44,7 @@ export function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative min-h-[820px] flex items-center overflow-hidden border-b border-zinc-950/[0.08] dark:border-white/[0.07] bg-transparent pt-28 pb-20 sm:pt-32 sm:pb-24"
+      className="relative min-h-[100dvh] lg:min-h-[820px] flex items-center overflow-hidden border-b border-zinc-950/[0.08] dark:border-white/[0.07] bg-transparent pt-24 pb-14 sm:pt-32 sm:pb-24"
     >
       {/* Subtle bottom depth vignette merging cleanly into the global drifting grid */}
       <div
@@ -144,7 +144,7 @@ export function HeroSection() {
             transition={{ duration: 0.6, delay: 0.14, ease: "easeOut" }}
             className="relative w-full lg:w-1/2"
           >
-            <div className="relative mx-auto flex min-h-[500px] w-full max-w-[490px] flex-col animate-arch-float lg:max-w-none">
+            <div className="relative mx-auto flex min-h-[420px] sm:min-h-[500px] w-full max-w-[490px] flex-col animate-arch-float lg:max-w-none">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-3 rounded-[2.25rem] bg-[#10B981]/[0.08] dark:bg-[#10B981]/[0.07] blur-3xl"
