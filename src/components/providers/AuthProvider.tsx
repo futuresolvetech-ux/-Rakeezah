@@ -14,6 +14,7 @@ import {
   signOutAccount,
   type SignUpParams,
 } from "@/lib/auth/authStore";
+import { initFirebaseAnalytics } from "@/lib/firebase/client";
 import type { UserAccount } from "@/lib/tickets/types";
 
 interface AuthContextValue {
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    void initFirebaseAnalytics();
     const unsub = subscribeAuthState((nextUser) => {
       setUser(nextUser);
       setLoading(false);
