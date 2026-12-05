@@ -50,7 +50,7 @@ export function CaseStudyDrawer({ project, onClose }: CaseStudyDrawerProps) {
     <AnimatePresence>
       {project && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
+          className="fixed inset-0 z-[60] flex justify-end"
           role="dialog"
           aria-modal="true"
           aria-labelledby="case-study-title"

@@ -72,7 +72,7 @@ export default function RootLayout({
             <AmbientBackground />
             <LanguageProvider>
               <Navbar />
-              <main className="relative z-10 flex-1">{children}</main>
+              <main className="relative flex-1">{children}</main>
               <Footer />
             </LanguageProvider>
           </AuthProvider>
