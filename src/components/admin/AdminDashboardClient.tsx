@@ -16,6 +16,8 @@ import {
   Plus,
   ShieldAlert,
   Loader2,
+  Archive,
+  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +61,7 @@ export function AdminDashboardClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<"all" | TicketPriority>("all");
   const [requesterFilter, setRequesterFilter] = useState<"all" | "USER" | "GUEST">("all");
+  const [archiveFilter, setArchiveFilter] = useState<"active" | "archived">("active");
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
 
   // Drag-and-Drop state
@@ -72,9 +75,17 @@ export function AdminDashboardClient() {
     });
   }, [isAdmin]);
 
+  const archivedCount = useMemo(
+    () => tickets.filter((t) => Boolean(t.archived)).length,
+    [tickets]
+  );
+
   const filteredTickets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tickets.filter((t) => {
+      const isArchived = Boolean(t.archived);
+      if (archiveFilter === "active" && isArchived) return false;
+      if (archiveFilter === "archived" && !isArchived) return false;
       if (priorityFilter !== "all" && t.priority !== priorityFilter) return false;
       if (requesterFilter !== "all" && t.requesterType !== requesterFilter)
         return false;
@@ -84,10 +95,11 @@ export function AdminDashboardClient() {
         t.title.toLowerCase().includes(q) ||
         t.company.toLowerCase().includes(q) ||
         t.name.toLowerCase().includes(q) ||
-        t.email.toLowerCase().includes(q)
+        t.email.toLowerCase().includes(q) ||
+        (t.assignee ?? "").toLowerCase().includes(q)
       );
     });
-  }, [tickets, searchQuery, priorityFilter, requesterFilter]);
+  }, [tickets, searchQuery, priorityFilter, requesterFilter, archiveFilter]);
 
   const activeTicket = useMemo(
     () => tickets.find((t) => t.id === selectedTicketId) ?? null,
@@ -129,7 +141,12 @@ export function AdminDashboardClient() {
     const dragged = tickets.find((t) => t.id === draggingId);
     setDraggingId(null);
     if (!dragged || dragged.status === targetStatus) return;
-    await updateTicketStatus(dragged.id, targetStatus, lang);
+    await updateTicketStatus(
+      dragged.id,
+      targetStatus,
+      lang,
+      user?.name || "إدارة ركيزة"
+    );
   };
 
   if (authLoading) {
@@ -334,6 +351,40 @@ export function AdminDashboardClient() {
               <option value="GUEST">{isAr ? "زوار فقط" : "Guests Only"}</option>
             </select>
 
+            {/* Active vs Archived Filter */}
+            <div className="inline-flex items-center rounded-xl border border-zinc-950/10 bg-white p-0.5 dark:border-white/[0.1] dark:bg-[#0B0B0E]">
+              <button
+                type="button"
+                onClick={() => setArchiveFilter("active")}
+                className={cn(
+                  "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                  archiveFilter === "active"
+                    ? "bg-[#10B981]/15 text-[#047857] dark:text-[#10B981]"
+                    : "text-zinc-500 dark:text-[#94A3B8]"
+                )}
+              >
+                {isAr ? "النشطة" : "Active"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setArchiveFilter("archived")}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                  archiveFilter === "archived"
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    : "text-zinc-500 dark:text-[#94A3B8]"
+                )}
+              >
+                <Archive className="h-3 w-3" />
+                <span>{isAr ? "الأرشيف" : "Archived"}</span>
+                {archivedCount > 0 && (
+                  <span className="font-mono text-[10px]" dir="ltr">
+                    ({archivedCount})
+                  </span>
+                )}
+              </button>
+            </div>
+
             <span className="font-mono text-xs text-zinc-500 dark:text-[#64748B] px-2" dir="ltr">
               {filteredTickets.length} / {tickets.length} ISSUES
             </span>
@@ -470,7 +521,14 @@ export function AdminDashboardClient() {
                             </span>
                           </div>
 
-                          {/* Footer: Requester Company + Created Date */}
+                          {/* Footer: Requester Company + Assignee + Created Date */}
+                          {t.assignee && (
+                            <div className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#10B981]/25 bg-[#10B981]/[0.07] px-2 py-0.5 text-[10.5px] font-medium text-[#047857] dark:text-[#10B981]">
+                              <UserCheck className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{t.assignee}</span>
+                            </div>
+                          )}
+
                           <div className="mt-3.5 flex items-center justify-between border-t border-zinc-950/[0.06] dark:border-white/[0.06] pt-2.5 text-[11px] text-zinc-500 dark:text-[#94A3B8]">
                             <span className="truncate max-w-[60%] font-medium">
                               {t.company}

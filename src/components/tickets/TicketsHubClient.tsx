@@ -24,14 +24,13 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import {
   findTicketByCode,
   getSavedClientTickets,
-  subscribeAllTickets,
+  subscribeTicketsByIds,
   subscribeUserTickets,
 } from "@/lib/tickets/ticketStore";
 import {
   PRIORITY_META,
   SERVICE_LABELS,
   TICKET_STATUS_META,
-  type SavedClientTicketRef,
   type TicketRecord,
 } from "@/lib/tickets/types";
 import { cn } from "@/lib/utils";
@@ -48,8 +47,7 @@ export function TicketsHubClient() {
   const [searching, setSearching] = useState(false);
 
   const [accountTickets, setAccountTickets] = useState<TicketRecord[]>([]);
-  const [savedGuestRefs, setSavedGuestRefs] = useState<SavedClientTicketRef[]>([]);
-  const [allMap, setAllMap] = useState<Record<string, TicketRecord>>({});
+  const [guestTickets, setGuestTickets] = useState<TicketRecord[]>([]);
 
   useEffect(() => {
     if (user) {
@@ -57,11 +55,9 @@ export function TicketsHubClient() {
         setAccountTickets(list);
       });
     }
-    return subscribeAllTickets((all) => {
-      const map: Record<string, TicketRecord> = {};
-      for (const t of all) map[t.id] = t;
-      setAllMap(map);
-      setSavedGuestRefs(getSavedClientTickets());
+    const savedIds = getSavedClientTickets().map((r) => r.id);
+    return subscribeTicketsByIds(savedIds, (list) => {
+      setGuestTickets(list);
     });
   }, [user]);
 
@@ -87,11 +83,7 @@ export function TicketsHubClient() {
     }
   };
 
-  const displayTickets: TicketRecord[] = user
-    ? accountTickets
-    : savedGuestRefs
-        .map((r) => allMap[r.id])
-        .filter((t): t is TicketRecord => Boolean(t));
+  const displayTickets: TicketRecord[] = user ? accountTickets : guestTickets;
 
   return (
     <div className="bg-transparent pt-32 pb-24 sm:pt-36">

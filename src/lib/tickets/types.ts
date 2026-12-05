@@ -22,6 +22,28 @@ export type TicketPriority = "low" | "medium" | "high" | "urgent";
 
 export type MessageSenderRole = "USER" | "GUEST" | "ADMIN" | "SYSTEM";
 
+export type ActivityEventType =
+  | "created"
+  | "status_changed"
+  | "priority_changed"
+  | "assignee_changed"
+  | "notes_updated"
+  | "account_linked"
+  | "archived"
+  | "restored"
+  | "client_closed";
+
+export interface TicketActivityEvent {
+  id: string;
+  ticketId: string;
+  type: ActivityEventType;
+  actorRole: "ADMIN" | "USER" | "GUEST" | "SYSTEM";
+  actorName: string;
+  summaryAr: string;
+  summaryEn: string;
+  createdAt: number;
+}
+
 export interface TicketAttachment {
   name: string;
   type: string;
@@ -45,6 +67,8 @@ export interface TicketRecord {
   brief: string;
   status: TicketStatus;
   priority: TicketPriority;
+  assignee?: string;
+  archived?: boolean;
   internalNotes: string;
   createdAt: number;
   updatedAt: number;
@@ -93,6 +117,13 @@ export const JIRA_COLUMNS: TicketStatus[] = [
   "in_progress",
   "waiting_customer",
   "resolved",
+];
+
+export const ENGINEERING_ASSIGNEES = [
+  "م. فهد السبيعي (Principal Architect)",
+  "م. طارق الحربي (ERP / Backend)",
+  "م. ريم العتيبي (AI / RAG Lead)",
+  "م. عمر الغامدي (GIS & Mobile)",
 ];
 
 export const TICKET_STATUS_META: Record<

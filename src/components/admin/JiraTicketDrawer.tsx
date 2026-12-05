@@ -19,6 +19,11 @@ import {
   Building2,
   Briefcase,
   StickyNote,
+  UserCheck,
+  History,
+  Archive,
+  ArchiveRestore,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,10 +31,14 @@ import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import {
   subscribeMessages,
+  subscribeTicketActivity,
   sendTicketMessage,
   updateTicketStatus,
   updateTicketPriority,
+  updateTicketAssignee,
   updateTicketInternalNotes,
+  toggleTicketArchive,
+  deleteTicketPermanent,
   markTicketRead,
 } from "@/lib/tickets/ticketStore";
 import {
@@ -37,10 +46,12 @@ import {
   formatFileSize,
 } from "@/lib/tickets/attachments";
 import {
+  ENGINEERING_ASSIGNEES,
   JIRA_COLUMNS,
   PRIORITY_META,
   SERVICE_LABELS,
   TICKET_STATUS_META,
+  type TicketActivityEvent,
   type TicketAttachment,
   type TicketMessage,
   type TicketPriority,
@@ -87,24 +98,29 @@ export function JiraTicketDrawer({
   const { lang, dir } = useLanguage();
   const isAr = lang === "ar";
   const [messages, setMessages] = useState<TicketMessage[]>([]);
+  const [activity, setActivity] = useState<TicketActivityEvent[]>([]);
   const [replyText, setReplyText] = useState("");
   const [attachment, setAttachment] = useState<TicketAttachment | null>(null);
+  const [attachError, setAttachError] = useState("");
   const [sending, setSending] = useState(false);
 
   const [notesDraft, setNotesDraft] = useState("");
   const [notesSaved, setNotesSaved] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [mobileTab, setMobileTab] = useState<"chat" | "details">("chat");
 
   const fileRef = useRef<HTMLInputElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Sync messages & mark read when ticket opens
+  // Sync messages, activity log & mark read when ticket opens
   const ticketId = ticket?.id ?? null;
   const ticketNotes = ticket?.internalNotes ?? "";
 
   useEffect(() => {
     if (!ticketId) return;
-    const unsub = subscribeMessages(ticketId, setMessages);
+    const unsubMsgs = subscribeMessages(ticketId, setMessages);
+    const unsubAct = subscribeTicketActivity(ticketId, setActivity);
     markTicketRead(ticketId, "admin").catch(() => {});
 
     const onKey = (e: KeyboardEvent) => {
@@ -112,7 +128,8 @@ export function JiraTicketDrawer({
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      unsub();
+      unsubMsgs();
+      unsubAct();
       window.removeEventListener("keydown", onKey);
     };
   }, [ticketId, onClose]);
@@ -126,19 +143,41 @@ export function JiraTicketDrawer({
 
   const handleSaveNotes = async () => {
     if (!ticket) return;
-    await updateTicketInternalNotes(ticket.id, activeNotesValue);
+    await updateTicketInternalNotes(ticket.id, activeNotesValue, adminName);
     setNotesSaved(true);
     setTimeout(() => setNotesSaved(false), 1800);
   };
 
+  const handleDeletePermanent = async () => {
+    if (!ticket || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTicketPermanent(ticket.id);
+      setConfirmDelete(false);
+      onClose();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setAttachError("");
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const parsed = await readFileAsAttachment(file);
       setAttachment(parsed);
-    } catch {
-      // Ignore oversized file
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      setAttachError(
+        code === "FILE_TOO_LARGE"
+          ? isAr
+            ? "الحد الأقصى للملفات 650 كيلوبايت (الصور تُضغط تلقائياً)."
+            : "Max file size is 650 KB (images are auto-compressed)."
+          : isAr
+          ? "تعذر قراءة الملف."
+          : "Could not read file."
+      );
     } finally {
       if (fileRef.current) fileRef.current.value = "";
     }
@@ -394,6 +433,12 @@ export function JiraTicketDrawer({
                     </div>
                   )}
 
+                  {attachError && (
+                    <p className="text-xs text-red-500 dark:text-red-400">
+                      {attachError}
+                    </p>
+                  )}
+
                   <form onSubmit={handleSend} className="flex items-center gap-2">
                     <input
                       ref={fileRef}
@@ -450,14 +495,39 @@ export function JiraTicketDrawer({
                       updateTicketStatus(
                         ticket.id,
                         e.target.value as TicketStatus,
-                        lang
+                        lang,
+                        adminName
                       )
                     }
-                    className="h-10 w-full rounded-xl border border-zinc-950/12 bg-white px-3 text-sm font-semibold text-[#09090B] focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F8FAFC]"
+                    className="h-10 w-full rounded-xl border border-zinc-950/12 bg-white px-3 text-base sm:text-sm font-semibold text-[#09090B] focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F8FAFC]"
                   >
                     {JIRA_COLUMNS.map((st) => (
                       <option key={st} value={st}>
                         {TICKET_STATUS_META[st][lang]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Assignee Selector */}
+                <div className="space-y-1.5">
+                  <label className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#64748B]">
+                    <UserCheck className="h-3.5 w-3.5 text-[#10B981]" />
+                    <span>{isAr ? "المهندس المسؤول (Assignee)" : "Assigned Engineer"}</span>
+                  </label>
+                  <select
+                    value={ticket.assignee ?? ""}
+                    onChange={(e) =>
+                      updateTicketAssignee(ticket.id, e.target.value, adminName)
+                    }
+                    className="h-10 w-full rounded-xl border border-zinc-950/12 bg-white px-3 text-base sm:text-sm font-medium text-[#09090B] focus:border-[#10B981] focus:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F8FAFC]"
+                  >
+                    <option value="">
+                      {isAr ? "— غير معيّن بعد —" : "— Unassigned —"}
+                    </option>
+                    {ENGINEERING_ASSIGNEES.map((eng) => (
+                      <option key={eng} value={eng}>
+                        {eng}
                       </option>
                     ))}
                   </select>
@@ -476,7 +546,7 @@ export function JiraTicketDrawer({
                           <button
                             key={p}
                             type="button"
-                            onClick={() => updateTicketPriority(ticket.id, p)}
+                            onClick={() => updateTicketPriority(ticket.id, p, adminName)}
                             className={cn(
                               "rounded-lg border py-1.5 text-[11px] font-semibold transition-all cursor-pointer",
                               active
@@ -575,6 +645,126 @@ export function JiraTicketDrawer({
                     }
                     className="min-h-[84px] text-xs"
                   />
+                </div>
+
+                {/* Live Activity / Audit Log Timeline */}
+                <div className="space-y-2.5 border-t border-zinc-950/[0.08] dark:border-white/[0.08] pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-[#94A3B8]">
+                      <History className="h-3.5 w-3.5 text-[#10B981]" />
+                      <span>{isAr ? "سجل النشاط (Activity Log)" : "Audit Activity Log"}</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-zinc-400 dark:text-[#64748B]" dir="ltr">
+                      {activity.length} EVENTS
+                    </span>
+                  </div>
+
+                  {activity.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-zinc-300 px-3 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.08] dark:text-[#64748B]">
+                      {isAr ? "لا توجد أحداث مسجّلة بعد." : "No audit events recorded yet."}
+                    </p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto space-y-2 pe-1">
+                      {activity.map((ev) => (
+                        <div
+                          key={ev.id}
+                          className="rounded-xl border border-zinc-950/[0.07] bg-zinc-50/80 px-3 py-2 text-[11px] dark:border-white/[0.07] dark:bg-[#121216]"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 dark:text-[#64748B]">
+                            <span className="font-semibold text-zinc-700 dark:text-[#CBD5E1] truncate">
+                              {ev.actorName}
+                            </span>
+                            <span className="font-mono shrink-0" dir="ltr">
+                              {formatTime(ev.createdAt, lang)}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-zinc-700 dark:text-[#94A3B8] leading-snug">
+                            {isAr ? ev.summaryAr : ev.summaryEn}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Admin Archive & Delete Controls */}
+                <div className="space-y-2.5 border-t border-zinc-950/[0.08] dark:border-white/[0.08] pt-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        toggleTicketArchive(
+                          ticket.id,
+                          !ticket.archived,
+                          adminName
+                        )
+                      }
+                      className="flex-1"
+                    >
+                      {ticket.archived ? (
+                        <>
+                          <ArchiveRestore className="h-3.5 w-3.5 text-[#10B981]" />
+                          <span>{isAr ? "استعادة من الأرشيف" : "Restore Ticket"}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Archive className="h-3.5 w-3.5 text-amber-500" />
+                          <span>{isAr ? "أرشفة التذكرة" : "Archive Ticket"}</span>
+                        </>
+                      )}
+                    </Button>
+
+                    {!confirmDelete && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmDelete(true)}
+                        className="border-red-500/30 text-red-600 hover:border-red-500 hover:bg-red-500/10 dark:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{isAr ? "حذف" : "Delete"}</span>
+                      </Button>
+                    )}
+                  </div>
+
+                  {confirmDelete && (
+                    <div className="rounded-xl border border-red-500/35 bg-red-500/10 p-3 space-y-2">
+                      <p className="text-xs font-medium text-red-600 dark:text-red-300">
+                        {isAr
+                          ? "حذف التذكرة وجميع رسائلها نهائياً؟ لا يمكن التراجع."
+                          : "Permanently delete this ticket and all messages? This cannot be undone."}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={deleting}
+                          onClick={handleDeletePermanent}
+                          className="flex-1 border-red-500 bg-red-600 text-white hover:bg-red-700"
+                        >
+                          {deleting
+                            ? isAr
+                              ? "جاري الحذف..."
+                              : "Deleting..."
+                            : isAr
+                            ? "تأكيد الحذف النهائي"
+                            : "Confirm Delete"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setConfirmDelete(false)}
+                        >
+                          {isAr ? "إلغاء" : "Cancel"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -22,6 +22,8 @@ import {
   FileText,
   Download,
   UserPlus,
+  CheckCircle2,
+  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +34,7 @@ import {
   subscribeTicket,
   subscribeMessages,
   sendTicketMessage,
+  closeTicketByClient,
   markTicketRead,
   getRealtimeBackendMode,
 } from "@/lib/tickets/ticketStore";
@@ -85,6 +88,8 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
   const [attachment, setAttachment] = useState<TicketAttachment | null>(null);
   const [attachError, setAttachError] = useState("");
   const [sending, setSending] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -125,8 +130,8 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
       setAttachError(
         code === "FILE_TOO_LARGE"
           ? isAr
-            ? "الحد الأقصى لحجم المرفق هو 1.5 ميجابايت."
-            : "Maximum attachment size is 1.5 MB."
+            ? "الحد الأقصى للملفات هو 650 كيلوبايت (الصور تُضغط تلقائياً)."
+            : "Maximum file size is 650 KB (images are auto-compressed)."
           : isAr
           ? "تعذر قراءة الملف المرفق."
           : "Could not read attached file."
@@ -164,6 +169,22 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
     }
     setCopiedId(true);
     setTimeout(() => setCopiedId(false), 2000);
+  };
+
+  const handleCloseTicket = async () => {
+    if (!ticket || closing || ticket.status === "resolved") return;
+    setClosing(true);
+    try {
+      await closeTicketByClient(
+        ticket.id,
+        user?.name || ticket.name,
+        user ? "USER" : "GUEST",
+        lang
+      );
+      setConfirmClose(false);
+    } finally {
+      setClosing(false);
+    }
   };
 
   if (ticket === undefined) {
@@ -576,6 +597,67 @@ export function TicketChatRoom({ ticketId: initialTicketId }: TicketChatRoomProp
                     {ticket.budget}
                   </div>
                 </div>
+
+                {ticket.assignee && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-[#10B981]/25 bg-[#10B981]/[0.07] p-3">
+                    <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#10B981]" strokeWidth={1.6} />
+                    <div>
+                      <div className="text-[11px] text-zinc-500 dark:text-[#94A3B8]">
+                        {isAr ? "المهندس المسؤول" : "Assigned Engineer"}
+                      </div>
+                      <div className="mt-0.5 text-xs font-bold text-[#09090B] dark:text-[#F8FAFC]">
+                        {ticket.assignee}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {ticket.status !== "resolved" && (
+                  <div className="pt-2 border-t border-zinc-950/[0.07] dark:border-white/[0.07]">
+                    {!confirmClose ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirmClose(true)}
+                        className="w-full"
+                      >
+                        <CheckCircle2 className="h-4 w-4 text-[#10B981]" strokeWidth={1.7} />
+                        <span>
+                          {isAr ? "تحديد التذكرة كمكتملة (إغلاق)" : "Mark Ticket as Resolved"}
+                        </span>
+                      </Button>
+                    ) : (
+                      <div className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 p-3 space-y-2.5">
+                        <p className="text-xs font-medium text-[#09090B] dark:text-[#F8FAFC]">
+                          {isAr
+                            ? "هل تريد إغلاق هذه التذكرة وتأكيد اكتمال الحل؟"
+                            : "Confirm marking this ticket as resolved?"}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            disabled={closing}
+                            onClick={handleCloseTicket}
+                            className="flex-1"
+                          >
+                            {isAr ? "تأكيد الإغلاق" : "Confirm"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setConfirmClose(false)}
+                          >
+                            {isAr ? "إلغاء" : "Cancel"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

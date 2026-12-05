@@ -8,6 +8,7 @@ import {
   getDocs,
   addDoc,
   updateDoc,
+  deleteDoc,
   onSnapshot,
   query,
   orderBy,
@@ -16,10 +17,13 @@ import {
 } from "firebase/firestore";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase/client";
 import {
+  PRIORITY_META,
   TICKET_STATUS_META,
+  type ActivityEventType,
   type CreateTicketInput,
   type MessageSenderRole,
   type SavedClientTicketRef,
+  type TicketActivityEvent,
   type TicketAttachment,
   type TicketMessage,
   type TicketPriority,
@@ -30,6 +34,7 @@ import type { Locale } from "@/lib/i18n/translations";
 
 const LOCAL_TICKETS_KEY = "rakeezah_tickets_v2";
 const LOCAL_MESSAGES_KEY = "rakeezah_messages_v2";
+const LOCAL_ACTIVITY_KEY = "rakeezah_activity_v2";
 const MY_TICKETS_KEY = "rakeezah_my_tickets_v2";
 const SEEDED_KEY = "rakeezah_tickets_seeded_v2";
 const CHANNEL_NAME = "rakeezah_tickets_realtime_v2";
@@ -89,6 +94,8 @@ function ensureLocalSeed() {
           "نحتاج بناء نظام ERP متعدد المستأجرين لإدارة 600 سائق مع تسوية مالية يومية وفوترة إلكترونية ZATCA Phase 2.",
         status: "open",
         priority: "urgent",
+        assignee: "م. فهد السبيعي (Principal Architect)",
+        archived: false,
         internalNotes: "عميل مؤسسي بالرياض — يُنصح بعرض معمارية أساطيل في الجلسة الأولى.",
         createdAt: now - 1000 * 60 * 55,
         updatedAt: now - 1000 * 60 * 12,
@@ -115,6 +122,8 @@ function ensureLocalSeed() {
           "بناء وكيل RAG عربي معزول داخل سحابتنا الخاصة لفرز تذاكر العملاء والتنبؤ بتجاوز اتفاقيات SLA.",
         status: "in_progress",
         priority: "high",
+        assignee: "م. ريم العتيبي (AI / RAG Lead)",
+        archived: false,
         internalNotes: "تم توقيع NDA وجاري إعداد الوثيقة المعمارية RFC للعرض يوم الأحد.",
         createdAt: now - 1000 * 60 * 60 * 6,
         updatedAt: now - 1000 * 60 * 35,
@@ -140,6 +149,8 @@ function ensureLocalSeed() {
           "تطبيق جوال ومنصة ويب لحجز 18 ملعب بادل مع تسعير ديناميكي لأوقات الذروة ودفع مقسّم.",
         status: "waiting_customer",
         priority: "medium",
+        assignee: "م. عمر الغامدي (GIS & Mobile)",
+        archived: false,
         internalNotes: "بانتظار اعتماد العميل على العرض الفني والمالي المرسل.",
         createdAt: now - 1000 * 60 * 60 * 24,
         updatedAt: now - 1000 * 60 * 90,
@@ -207,8 +218,58 @@ function ensureLocalSeed() {
       ],
     };
 
+    const seedActivity: Record<string, TicketActivityEvent[]> = {
+      "TCK-84920": [
+        {
+          id: "seed_a1",
+          ticketId: "TCK-84920",
+          type: "created",
+          actorRole: "GUEST",
+          actorName: "م. خالد القحطاني",
+          summaryAr: "تم إنشاء التذكرة TCK-84920 (وضع الزائر)",
+          summaryEn: "Ticket TCK-84920 created (Guest)",
+          createdAt: now - 1000 * 60 * 55,
+        },
+      ],
+      "TCK-73104": [
+        {
+          id: "seed_a2",
+          ticketId: "TCK-73104",
+          type: "created",
+          actorRole: "USER",
+          actorName: "أ. سارة الدوسري",
+          summaryAr: "تم إنشاء التذكرة TCK-73104",
+          summaryEn: "Ticket TCK-73104 created",
+          createdAt: now - 1000 * 60 * 60 * 6,
+        },
+        {
+          id: "seed_a3",
+          ticketId: "TCK-73104",
+          type: "status_changed",
+          actorRole: "ADMIN",
+          actorName: "إدارة ركيزة الهندسية",
+          summaryAr: "تغيير الحالة إلى: قيد التنفيذ والمراجعة",
+          summaryEn: "Status changed to: In Progress",
+          createdAt: now - 1000 * 60 * 35,
+        },
+      ],
+      "TCK-61842": [
+        {
+          id: "seed_a4",
+          ticketId: "TCK-61842",
+          type: "created",
+          actorRole: "GUEST",
+          actorName: "عبدالله الشمري",
+          summaryAr: "تم إنشاء التذكرة TCK-61842 (وضع الزائر)",
+          summaryEn: "Ticket TCK-61842 created (Guest)",
+          createdAt: now - 1000 * 60 * 60 * 24,
+        },
+      ],
+    };
+
     window.localStorage.setItem(LOCAL_TICKETS_KEY, JSON.stringify(seedTickets));
     window.localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(seedMessages));
+    window.localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(seedActivity));
     window.localStorage.setItem(SEEDED_KEY, "1");
   } catch {
     // Ignore storage errors
@@ -265,12 +326,40 @@ function appendLocalMessage(ticketId: string, msg: TicketMessage) {
   broadcastLocalUpdate();
 }
 
+function readLocalActivity(ticketId: string): TicketActivityEvent[] {
+  if (typeof window === "undefined") return [];
+  ensureLocalSeed();
+  try {
+    const raw = window.localStorage.getItem(LOCAL_ACTIVITY_KEY);
+    if (!raw) return [];
+    const map = JSON.parse(raw) as Record<string, TicketActivityEvent[]>;
+    return Array.isArray(map[ticketId]) ? map[ticketId] : [];
+  } catch {
+    return [];
+  }
+}
+
+function appendLocalActivity(ticketId: string, event: TicketActivityEvent) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(LOCAL_ACTIVITY_KEY);
+    const map: Record<string, TicketActivityEvent[]> = raw ? JSON.parse(raw) : {};
+    const list = Array.isArray(map[ticketId]) ? map[ticketId] : [];
+    map[ticketId] = [event, ...list];
+    window.localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore quota errors
+  }
+  broadcastLocalUpdate();
+}
+
 function subscribeLocalEvents(onUpdate: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   const handleStorage = (e: StorageEvent) => {
     if (
       e.key === LOCAL_TICKETS_KEY ||
       e.key === LOCAL_MESSAGES_KEY ||
+      e.key === LOCAL_ACTIVITY_KEY ||
       e.key === MY_TICKETS_KEY
     ) {
       onUpdate();
@@ -292,6 +381,50 @@ function subscribeLocalEvents(onUpdate: () => void): () => void {
     window.removeEventListener("storage", handleStorage);
     if (ch) ch.close();
   };
+}
+
+async function recordActivity(
+  ticketId: string,
+  payload: {
+    type: ActivityEventType;
+    actorRole: "ADMIN" | "USER" | "GUEST" | "SYSTEM";
+    actorName: string;
+    summaryAr: string;
+    summaryEn: string;
+    createdAt?: number;
+  }
+): Promise<void> {
+  const cleanId = ticketId.trim().toUpperCase();
+  const createdAt = payload.createdAt ?? Date.now();
+  const db = getFirebaseDb();
+
+  if (db) {
+    try {
+      await addDoc(collection(db, "tickets", cleanId, "activity"), {
+        ticketId: cleanId,
+        type: payload.type,
+        actorRole: payload.actorRole,
+        actorName: payload.actorName,
+        summaryAr: payload.summaryAr,
+        summaryEn: payload.summaryEn,
+        createdAt,
+      });
+    } catch {
+      // Never block primary mutation if audit write fails
+    }
+    return;
+  }
+
+  appendLocalActivity(cleanId, {
+    id: `act_${createdAt}_${Math.random().toString(36).slice(2, 6)}`,
+    ticketId: cleanId,
+    type: payload.type,
+    actorRole: payload.actorRole,
+    actorName: payload.actorName,
+    summaryAr: payload.summaryAr,
+    summaryEn: payload.summaryEn,
+    createdAt,
+  });
 }
 
 /* ---------------- Saved Device Ticket Refs (For Guests) ---------------- */
@@ -357,6 +490,8 @@ export async function createTicket(input: CreateTicketInput): Promise<TicketReco
     brief: input.brief.trim(),
     status: "open",
     priority: input.priority ?? "medium",
+    assignee: "",
+    archived: false,
     internalNotes: "",
     createdAt: now,
     updatedAt: now,
@@ -409,6 +544,15 @@ export async function createTicket(input: CreateTicketInput): Promise<TicketReco
     appendLocalMessage(trackingCode, welcomeMsg);
   }
 
+  await recordActivity(trackingCode, {
+    type: "created",
+    actorRole: isUser ? "USER" : "GUEST",
+    actorName: ticket.name,
+    summaryAr: `تم إنشاء التذكرة ${trackingCode} (${isUser ? "عميل مسجل" : "وضع الزائر"})`,
+    summaryEn: `Ticket ${trackingCode} created (${isUser ? "Registered User" : "Guest"})`,
+    createdAt: now,
+  });
+
   saveClientTicketRef({
     id: trackingCode,
     accessToken,
@@ -444,23 +588,32 @@ export async function linkGuestTicketsToUser(
   let linkedCount = 0;
 
   if (db) {
-    // Link by matching email
+    // Link by matching email & unlinked userId == null (aligned with Firestore security rules)
     if (cleanEmail) {
-      const qEmail = query(
-        collection(db, "tickets"),
-        where("email", "==", cleanEmail)
-      );
-      const snap = await getDocs(qEmail);
-      for (const d of snap.docs) {
-        const data = d.data() as TicketRecord;
-        if (!data.userId) {
+      try {
+        const qEmail = query(
+          collection(db, "tickets"),
+          where("email", "==", cleanEmail),
+          where("userId", "==", null)
+        );
+        const snap = await getDocs(qEmail);
+        for (const d of snap.docs) {
           await updateDoc(d.ref, {
             userId,
             requesterType: "USER",
             updatedAt: Date.now(),
           });
+          await recordActivity(d.id, {
+            type: "account_linked",
+            actorRole: "USER",
+            actorName: cleanEmail,
+            summaryAr: `تم ربط التذكرة تلقائياً بحساب العميل (${cleanEmail})`,
+            summaryEn: `Ticket automatically linked to account (${cleanEmail})`,
+          });
           linkedCount++;
         }
+      } catch {
+        // Fallback to explicit ID below if query restricted
       }
     }
     // Link explicit ticket ID if submitted with a different email
@@ -475,6 +628,13 @@ export async function linkGuestTicketsToUser(
             requesterType: "USER",
             updatedAt: Date.now(),
           });
+          await recordActivity(cleanExplicit, {
+            type: "account_linked",
+            actorRole: "USER",
+            actorName: cleanEmail || userId,
+            summaryAr: `تم ربط التذكرة بحساب العميل (${cleanEmail || userId})`,
+            summaryEn: `Ticket linked to account (${cleanEmail || userId})`,
+          });
           linkedCount++;
         }
       }
@@ -483,12 +643,14 @@ export async function linkGuestTicketsToUser(
   }
 
   const all = readLocalTickets();
+  const linkedIds: string[] = [];
   const next = all.map((t) => {
     const matchEmail = cleanEmail && t.email.toLowerCase() === cleanEmail;
     const matchExplicit = cleanExplicit && t.id.toUpperCase() === cleanExplicit;
     const matchSaved = savedGuestIds.has(t.id);
     if (!t.userId && (matchEmail || matchExplicit || matchSaved)) {
       linkedCount++;
+      linkedIds.push(t.id);
       return {
         ...t,
         userId,
@@ -501,6 +663,15 @@ export async function linkGuestTicketsToUser(
 
   if (linkedCount > 0) {
     writeLocalTickets(next);
+    for (const tid of linkedIds) {
+      await recordActivity(tid, {
+        type: "account_linked",
+        actorRole: "USER",
+        actorName: cleanEmail || userId,
+        summaryAr: `تم ربط التذكرة تلقائياً بحساب العميل (${cleanEmail})`,
+        summaryEn: `Ticket automatically linked to account (${cleanEmail})`,
+      });
+    }
   }
   return linkedCount;
 }
@@ -524,6 +695,9 @@ export async function findTicketByCode(
   );
 }
 
+/**
+ * ADMIN ONLY — subscribes to the entire tickets collection.
+ */
 export function subscribeAllTickets(
   callback: (tickets: TicketRecord[]) => void
 ): () => void {
@@ -541,6 +715,66 @@ export function subscribeAllTickets(
       (a, b) => b.lastMessageAt - a.lastMessageAt
     );
     callback(sorted);
+  };
+  emit();
+  return subscribeLocalEvents(emit);
+}
+
+/**
+ * GUEST-SAFE — subscribes ONLY to specific saved ticket document IDs (never lists all tickets).
+ */
+export function subscribeTicketsByIds(
+  ticketIds: string[],
+  callback: (tickets: TicketRecord[]) => void
+): () => void {
+  const uniqueIds = Array.from(
+    new Set(ticketIds.map((id) => id.trim().toUpperCase()).filter(Boolean))
+  ).slice(0, 25);
+
+  if (uniqueIds.length === 0) {
+    callback([]);
+    return () => {};
+  }
+
+  const db = getFirebaseDb();
+  if (db) {
+    const recordMap = new Map<string, TicketRecord>();
+    const emit = () => {
+      const list = Array.from(recordMap.values()).sort(
+        (a, b) => b.lastMessageAt - a.lastMessageAt
+      );
+      callback(list);
+    };
+
+    const unsubs = uniqueIds.map((id) =>
+      onSnapshot(
+        doc(db, "tickets", id),
+        (snap) => {
+          if (snap.exists()) {
+            recordMap.set(id, snap.data() as TicketRecord);
+          } else {
+            recordMap.delete(id);
+          }
+          emit();
+        },
+        () => {
+          recordMap.delete(id);
+          emit();
+        }
+      )
+    );
+
+    return () => {
+      for (const unsub of unsubs) unsub();
+    };
+  }
+
+  const idSet = new Set(uniqueIds);
+  const emit = () => {
+    const filtered = readLocalTickets()
+      .filter((t) => idSet.has(t.id.toUpperCase()))
+      .sort((a, b) => b.lastMessageAt - a.lastMessageAt);
+    callback(filtered);
   };
   emit();
   return subscribeLocalEvents(emit);
@@ -625,6 +859,42 @@ export function subscribeMessages(
   return subscribeLocalEvents(emit);
 }
 
+export function subscribeTicketActivity(
+  ticketId: string,
+  callback: (events: TicketActivityEvent[]) => void
+): () => void {
+  const cleanId = ticketId.trim().toUpperCase();
+  const db = getFirebaseDb();
+  if (db) {
+    const q = query(
+      collection(db, "tickets", cleanId, "activity"),
+      orderBy("createdAt", "desc")
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const list: TicketActivityEvent[] = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<TicketActivityEvent, "id">),
+        }));
+        callback(list);
+      },
+      () => {
+        callback([]);
+      }
+    );
+  }
+
+  const emit = () => {
+    const events = readLocalActivity(cleanId).sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+    callback(events);
+  };
+  emit();
+  return subscribeLocalEvents(emit);
+}
+
 export async function sendTicketMessage(
   ticketId: string,
   payload: {
@@ -703,15 +973,16 @@ export async function sendTicketMessage(
 export async function updateTicketStatus(
   ticketId: string,
   status: TicketStatus,
-  lang: Locale
+  lang: Locale,
+  actorName = "إدارة ركيزة"
 ): Promise<void> {
   const cleanId = ticketId.trim().toUpperCase();
   const now = Date.now();
-  const statusLabel = TICKET_STATUS_META[status][lang];
+  const meta = TICKET_STATUS_META[status];
   const systemText =
     lang === "ar"
-      ? `تم نقل حالة التذكرة إلى: ${statusLabel}`
-      : `Ticket status moved to: ${statusLabel}`;
+      ? `تم نقل حالة التذكرة إلى: ${meta.ar}`
+      : `Ticket status moved to: ${meta.en}`;
 
   const db = getFirebaseDb();
   if (db) {
@@ -727,45 +998,165 @@ export async function updateTicketStatus(
       text: systemText,
       createdAt: now,
     });
-    return;
+  } else {
+    const all = readLocalTickets().map((t) =>
+      t.id.toUpperCase() === cleanId
+        ? { ...t, status, updatedAt: now, lastMessageAt: now }
+        : t
+    );
+    writeLocalTickets(all);
+    appendLocalMessage(cleanId, {
+      id: `msg_${now}_sys`,
+      ticketId: cleanId,
+      senderRole: "SYSTEM",
+      senderName: lang === "ar" ? "نظام ركيزة" : "Rakeezah Desk",
+      text: systemText,
+      createdAt: now,
+    });
   }
 
-  const all = readLocalTickets().map((t) =>
-    t.id.toUpperCase() === cleanId
-      ? { ...t, status, updatedAt: now, lastMessageAt: now }
-      : t
-  );
-  writeLocalTickets(all);
-  appendLocalMessage(cleanId, {
-    id: `msg_${now}_sys`,
-    ticketId: cleanId,
-    senderRole: "SYSTEM",
-    senderName: lang === "ar" ? "نظام ركيزة" : "Rakeezah Desk",
-    text: systemText,
+  await recordActivity(cleanId, {
+    type: "status_changed",
+    actorRole: "ADMIN",
+    actorName,
+    summaryAr: `نقل الحالة إلى: ${meta.ar}`,
+    summaryEn: `Status moved to: ${meta.en}`,
+    createdAt: now,
+  });
+}
+
+export async function closeTicketByClient(
+  ticketId: string,
+  actorName: string,
+  actorRole: "USER" | "GUEST",
+  lang: Locale
+): Promise<void> {
+  const cleanId = ticketId.trim().toUpperCase();
+  const now = Date.now();
+  const systemText =
+    lang === "ar"
+      ? `قام العميل (${actorName}) بتحديد التذكرة كمكتملة ومغلقة.`
+      : `Requester (${actorName}) marked this ticket as resolved & closed.`;
+
+  const db = getFirebaseDb();
+  if (db) {
+    await updateDoc(doc(db, "tickets", cleanId), {
+      status: "resolved",
+      updatedAt: now,
+      lastMessageAt: now,
+      lastMessagePreview: systemText.slice(0, 90),
+      unreadForAdmin: increment(1),
+    });
+    await addDoc(collection(db, "tickets", cleanId, "messages"), {
+      ticketId: cleanId,
+      senderRole: "SYSTEM",
+      senderName: lang === "ar" ? "نظام ركيزة" : "Rakeezah Desk",
+      text: systemText,
+      createdAt: now,
+    });
+  } else {
+    const all = readLocalTickets().map((t) =>
+      t.id.toUpperCase() === cleanId
+        ? {
+            ...t,
+            status: "resolved" as const,
+            updatedAt: now,
+            lastMessageAt: now,
+            lastMessagePreview: systemText.slice(0, 90),
+            unreadForAdmin: t.unreadForAdmin + 1,
+          }
+        : t
+    );
+    writeLocalTickets(all);
+    appendLocalMessage(cleanId, {
+      id: `msg_${now}_close`,
+      ticketId: cleanId,
+      senderRole: "SYSTEM",
+      senderName: lang === "ar" ? "نظام ركيزة" : "Rakeezah Desk",
+      text: systemText,
+      createdAt: now,
+    });
+  }
+
+  await recordActivity(cleanId, {
+    type: "client_closed",
+    actorRole,
+    actorName,
+    summaryAr: `أغلق العميل التذكرة كمكتملة`,
+    summaryEn: `Requester marked ticket as resolved`,
     createdAt: now,
   });
 }
 
 export async function updateTicketPriority(
   ticketId: string,
-  priority: TicketPriority
+  priority: TicketPriority,
+  actorName = "إدارة ركيزة"
 ): Promise<void> {
   const cleanId = ticketId.trim().toUpperCase();
   const now = Date.now();
+  const meta = PRIORITY_META[priority];
   const db = getFirebaseDb();
   if (db) {
     await updateDoc(doc(db, "tickets", cleanId), { priority, updatedAt: now });
-    return;
+  } else {
+    const all = readLocalTickets().map((t) =>
+      t.id.toUpperCase() === cleanId ? { ...t, priority, updatedAt: now } : t
+    );
+    writeLocalTickets(all);
   }
-  const all = readLocalTickets().map((t) =>
-    t.id.toUpperCase() === cleanId ? { ...t, priority, updatedAt: now } : t
-  );
-  writeLocalTickets(all);
+
+  await recordActivity(cleanId, {
+    type: "priority_changed",
+    actorRole: "ADMIN",
+    actorName,
+    summaryAr: `تغيير الأولوية إلى: ${meta.ar}`,
+    summaryEn: `Priority set to: ${meta.en}`,
+    createdAt: now,
+  });
+}
+
+export async function updateTicketAssignee(
+  ticketId: string,
+  assignee: string,
+  actorName = "إدارة ركيزة"
+): Promise<void> {
+  const cleanId = ticketId.trim().toUpperCase();
+  const cleanAssignee = assignee.trim();
+  const now = Date.now();
+  const db = getFirebaseDb();
+  if (db) {
+    await updateDoc(doc(db, "tickets", cleanId), {
+      assignee: cleanAssignee,
+      updatedAt: now,
+    });
+  } else {
+    const all = readLocalTickets().map((t) =>
+      t.id.toUpperCase() === cleanId
+        ? { ...t, assignee: cleanAssignee, updatedAt: now }
+        : t
+    );
+    writeLocalTickets(all);
+  }
+
+  await recordActivity(cleanId, {
+    type: "assignee_changed",
+    actorRole: "ADMIN",
+    actorName,
+    summaryAr: cleanAssignee
+      ? `تعيين المسؤول: ${cleanAssignee}`
+      : "إلغاء تعيين المهندس المسؤول",
+    summaryEn: cleanAssignee
+      ? `Assigned to: ${cleanAssignee}`
+      : "Unassigned engineer",
+    createdAt: now,
+  });
 }
 
 export async function updateTicketInternalNotes(
   ticketId: string,
-  internalNotes: string
+  internalNotes: string,
+  actorName = "إدارة ركيزة"
 ): Promise<void> {
   const cleanId = ticketId.trim().toUpperCase();
   const now = Date.now();
@@ -775,14 +1166,91 @@ export async function updateTicketInternalNotes(
       internalNotes,
       updatedAt: now,
     });
+  } else {
+    const all = readLocalTickets().map((t) =>
+      t.id.toUpperCase() === cleanId
+        ? { ...t, internalNotes, updatedAt: now }
+        : t
+    );
+    writeLocalTickets(all);
+  }
+
+  await recordActivity(cleanId, {
+    type: "notes_updated",
+    actorRole: "ADMIN",
+    actorName,
+    summaryAr: "تحديث الملاحظات الهندسية الداخلية",
+    summaryEn: "Updated private internal engineering notes",
+    createdAt: now,
+  });
+}
+
+export async function toggleTicketArchive(
+  ticketId: string,
+  archived: boolean,
+  actorName = "إدارة ركيزة"
+): Promise<void> {
+  const cleanId = ticketId.trim().toUpperCase();
+  const now = Date.now();
+  const db = getFirebaseDb();
+  if (db) {
+    await updateDoc(doc(db, "tickets", cleanId), {
+      archived,
+      updatedAt: now,
+    });
+  } else {
+    const all = readLocalTickets().map((t) =>
+      t.id.toUpperCase() === cleanId ? { ...t, archived, updatedAt: now } : t
+    );
+    writeLocalTickets(all);
+  }
+
+  await recordActivity(cleanId, {
+    type: archived ? "archived" : "restored",
+    actorRole: "ADMIN",
+    actorName,
+    summaryAr: archived ? "أرشفة التذكرة" : "استعادة التذكرة من الأرشيف",
+    summaryEn: archived ? "Archived ticket" : "Restored ticket from archive",
+    createdAt: now,
+  });
+}
+
+export async function deleteTicketPermanent(ticketId: string): Promise<void> {
+  const cleanId = ticketId.trim().toUpperCase();
+  const db = getFirebaseDb();
+  if (db) {
+    // Delete subcollections (messages & activity) before deleting ticket doc
+    const [msgsSnap, actSnap] = await Promise.all([
+      getDocs(collection(db, "tickets", cleanId, "messages")),
+      getDocs(collection(db, "tickets", cleanId, "activity")),
+    ]);
+    await Promise.all([
+      ...msgsSnap.docs.map((d) => deleteDoc(d.ref)),
+      ...actSnap.docs.map((d) => deleteDoc(d.ref)),
+    ]);
+    await deleteDoc(doc(db, "tickets", cleanId));
     return;
   }
-  const all = readLocalTickets().map((t) =>
-    t.id.toUpperCase() === cleanId
-      ? { ...t, internalNotes, updatedAt: now }
-      : t
-  );
+
+  const all = readLocalTickets().filter((t) => t.id.toUpperCase() !== cleanId);
   writeLocalTickets(all);
+  try {
+    const rawM = window.localStorage.getItem(LOCAL_MESSAGES_KEY);
+    if (rawM) {
+      const mapM = JSON.parse(rawM) as Record<string, TicketMessage[]>;
+      delete mapM[cleanId];
+      window.localStorage.setItem(LOCAL_MESSAGES_KEY, JSON.stringify(mapM));
+    }
+    const rawA = window.localStorage.getItem(LOCAL_ACTIVITY_KEY);
+    if (rawA) {
+      const mapA = JSON.parse(rawA) as Record<string, TicketActivityEvent[]>;
+      delete mapA[cleanId];
+      window.localStorage.setItem(LOCAL_ACTIVITY_KEY, JSON.stringify(mapA));
+    }
+  } catch {
+    // Ignore
+  }
+  broadcastLocalUpdate();
 }
 
 export async function markTicketRead(
